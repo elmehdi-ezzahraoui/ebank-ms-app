@@ -160,4 +160,23 @@ Vérification des propriétés de configuration servies par le Config Server pou
 
 ![Configuration Config Server - Customer Service](captures/21.png)
 
+### 14. Sécurité et Gestion des Identités avec Keycloak
+
+#### 🔹 14.1. Métadonnées du Realm `ebank` (`localhost:8180/realms/ebank`)
+Vérification de l'exposition du realm `ebank` sur Keycloak (`http://localhost:8180/realms/ebank`), affichant la clé publique et les endpoints OpenID Connect (`token-service` et `account-service`).
+
+![Métadonnées du realm Keycloak ebank](captures/63.png)
+
+#### 🔹 14.2. Paramètres Généraux du Realm `ebank`
+Configuration générale du realm `ebank` activé (`Enabled`) dans la console d'administration Keycloak (`localhost:8180/admin/master/console/#/ebank/realm-settings`).
+
+![Paramètres généraux du realm ebank](captures/66.png)
+
+#### 🔹 14.3. Gestion des Utilisateurs dans le Realm `ebank`
+Liste des utilisateurs configurés dans le realm `ebank` (`admin` et `mehdi`) depuis la console d'administration Keycloak (`localhost:8180/admin/master/console/#/ebank/users`).
+
+![Liste des utilisateurs Keycloak ebank](captures/64.png)
+
+---
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi

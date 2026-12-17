@@ -21,7 +21,7 @@ public class CustomerServiceApplication {
         return args -> {
             // Création des 4 clients
             Customer mehdi = Customer.builder()
-                    .firstName("Mehdi")
+                    .firstName("mehdi")
                     .lastName("EZZAHRAOUI")
                     .email("mehdi@gmail.com")
                     .phone("0600000001")
