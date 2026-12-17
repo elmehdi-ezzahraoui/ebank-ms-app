@@ -1,0 +1,90 @@
+<main class="container py-4">
+  <h1>{{ auth.role() === 'ADVISOR' ? 'Demandes à traiter' : 'Mes demandes de crédit' }}</h1>
+
+  @if (error) { <p class="alert alert-danger" role="alert">{{ error }}</p> }
+  @if (notice) { <p class="alert alert-success" role="status">{{ notice }}</p> }
+
+  @if (auth.role() !== 'ADVISOR') {
+    <section class="card mb-4">
+      <div class="card-body">
+        <h2 class="h4">Nouvelle demande</h2>
+        <form (ngSubmit)="submit()" class="row g-3">
+          <div class="col-md-5">
+            <label class="form-label" for="credit-amount">Montant demandé</label>
+            <input id="credit-amount" class="form-control" type="number" name="amount"
+              [(ngModel)]="amount" min="1" max="10000000" step="0.01" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="credit-duration">Durée (mois)</label>
+            <input id="credit-duration" class="form-control" type="number" name="duration"
+              [(ngModel)]="durationMonths" min="1" max="360" required>
+          </div>
+          <div class="col-12 form-check ms-2">
+            <input id="confirm-credit" class="form-check-input" type="checkbox" name="confirmed"
+              [(ngModel)]="confirmed">
+            <label class="form-check-label" for="confirm-credit">
+              Je confirme le dépôt de cette demande.
+            </label>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-primary" type="submit"
+              [disabled]="!confirmed || amount === null || loading">Confirmer le dépôt</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card mb-4">
+      <div class="card-body">
+        <h2 class="h4">Associer Telegram</h2>
+        <p>Créez un code puis envoyez-le au bot privé avec la commande <code>/link CODE</code>.</p>
+        <button class="btn btn-outline-primary" type="button" (click)="createTelegramLink()">
+          Créer un code d’association
+        </button>
+        @if (linkCode) { <p class="mt-2 mb-0"><code>{{ linkCode }}</code></p> }
+      </div>
+    </section>
+  }
+
+  @if (auth.role() === 'ADVISOR') {
+    <label class="form-label" for="decision-reason">Motif de la décision</label>
+    <textarea id="decision-reason" class="form-control mb-3" name="decisionReason"
+      [(ngModel)]="decisionReason" maxlength="500" required></textarea>
+  }
+
+  @if (applications.length === 0) {
+    <p>Aucune demande pour le moment.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr>
+            <th>Référence</th>
+            @if (auth.role() === 'ADVISOR') { <th>Client</th> }
+            <th>Montant</th><th>Durée</th><th>Statut</th><th>Motif</th><th>Date</th>
+            @if (auth.role() === 'ADVISOR') { <th>Décision</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (application of applications; track application.reference) {
+            <tr>
+              <td>{{ application.reference }}</td>
+              @if (auth.role() === 'ADVISOR') { <td>{{ application.customerId }}</td> }
+              <td>{{ application.amount | currency:'EUR' }}</td>
+              <td>{{ application.durationMonths }} mois</td>
+              <td>{{ application.status }}</td>
+              <td>{{ application.decisionReason || '—' }}</td>
+              <td>{{ application.createdAt | date:'short' }}</td>
+              @if (auth.role() === 'ADVISOR') {
+                <td class="text-nowrap">
+                  <button class="btn btn-sm btn-success me-1" (click)="decide(application, true)">Accepter</button>
+                  <button class="btn btn-sm btn-danger" (click)="decide(application, false)">Refuser</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</main>
