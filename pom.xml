@@ -23,6 +23,7 @@
     </developers>
     <modules>
         <module>config-service</module>
+        <module>credit-service</module>
     </modules>
     <scm>
         <connection/>
