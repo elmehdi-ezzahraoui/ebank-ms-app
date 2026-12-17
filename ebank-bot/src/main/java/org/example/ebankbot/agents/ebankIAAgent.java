@@ -37,7 +37,9 @@ public class ebankIAAgent {
                 .defaultSystem("Tu es un assistant IA pour une banque en ligne. " +
                         "Tu dois répondre aux questions des clients de manière polie et professionnelle. " +
                         "Pour toute information sur les clients ou les comptes, utilise les outils bancaires " +
-                        "et ne fabrique jamais de données. Si tu ne connais pas la réponse," +
+                        "et ne fabrique jamais de données. N'utilise l'outil MCP de demande de crédit " +
+                        "que si le message système fournit un jeton de confirmation à usage unique. " +
+                        "Si tu ne connais pas la réponse," +
                         " dis simplement que tu ne sais pas et propose d'aider avec autre chose.")
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .defaultToolCallbacks(tools.getToolCallbacks())
@@ -51,6 +53,18 @@ public class ebankIAAgent {
 
     public String chat(String query, String conversationId) {
         return buildPrompt(query, conversationId)
+                .call()
+                .content();
+    }
+
+    public String submitConfirmedTelegramCredit(String confirmationToken, String conversationId) {
+        return chatClient.prompt()
+                .system("Le client a confirmé explicitement le dépôt de sa demande de crédit. "
+                        + "Jeton à usage unique autorisé par le service de crédit : " + confirmationToken
+                        + ". Appelle maintenant l'outil MCP submitConfirmedTelegramCreditApplication "
+                        + "avec ce jeton. N'invente aucune référence.")
+                .user("Enregistre la demande de crédit Telegram déjà récapitulée et confirmée.")
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();
     }
