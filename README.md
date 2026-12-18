@@ -214,5 +214,5 @@ Génération d'un code temporaire à usage unique (`39895926-27d1-4bd5-88d4-d136
 #### 🔹 16.2. Validation de l'Association du Compte Telegram (`/link CODE`)
 Confirmation de la liaison réussie entre le compte Telegram et l'identité client E-Bank via la commande `/link CODE` dans `EbankBot04`, permettant le dépôt de demandes de crédit depuis Telegram[cite: 20].
 
-![Association réussie du compte Telegram](captures/71_2.jpeg)
+![Association réussie du compte Telegram](captures/71.jpeg)
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi

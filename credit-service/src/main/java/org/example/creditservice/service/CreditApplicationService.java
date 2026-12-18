@@ -1,8 +1,12 @@
 package org.example.creditservice.service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,6 +25,8 @@ import org.example.creditservice.repository.CreditApplicationRepository;
 import org.example.creditservice.repository.TelegramConfirmationRepository;
 import org.example.creditservice.repository.TelegramIdentityRepository;
 import org.example.creditservice.repository.TelegramLinkCodeRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +34,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class CreditApplicationService {
+    private static final Logger logger = LoggerFactory.getLogger(CreditApplicationService.class);
+
     private final CreditApplicationRepository applications;
     private final TelegramLinkCodeRepository linkCodes;
     private final TelegramIdentityRepository telegramIdentities;
@@ -86,15 +94,24 @@ public class CreditApplicationService {
         linkCodes.deleteAllByCustomerId(customerId);
         TelegramLinkCode code = new TelegramLinkCode(UUID.randomUUID().toString(), customerId,
                 Instant.now().plus(10, ChronoUnit.MINUTES));
-        return linkCodes.save(code);
+        TelegramLinkCode savedCode = linkCodes.save(code);
+        logger.info("Telegram link code created; fingerprint={}, expiresAt={}",
+                codeFingerprint(savedCode.getCode()), savedCode.getExpiresAt());
+        return savedCode;
     }
 
     @Transactional
     public void redeemLinkCode(TelegramRedeemRequest request) {
         TelegramLinkCode code = linkCodes.findById(request.code())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.GONE, "Invalid or expired link code"));
+                .orElseThrow(() -> {
+                    logger.warn("Telegram link code not found; fingerprint={}, outstandingCodes={}",
+                            codeFingerprint(request.code()), linkCodes.count());
+                    return new ResponseStatusException(HttpStatus.GONE, "Invalid or expired link code");
+                });
         if (code.getExpiresAt().isBefore(Instant.now())) {
             linkCodes.delete(code);
+            logger.warn("Telegram link code expired; fingerprint={}, expiresAt={}",
+                    codeFingerprint(request.code()), code.getExpiresAt());
             throw new ResponseStatusException(HttpStatus.GONE, "Telegram link code has expired");
         }
         if (telegramIdentities.existsById(request.chatId())) {
@@ -105,6 +122,16 @@ public class CreditApplicationService {
         }
         telegramIdentities.save(new TelegramIdentity(request.chatId(), code.getCustomerId()));
         linkCodes.delete(code);
+        logger.info("Telegram link code redeemed; fingerprint={}", codeFingerprint(request.code()));
+    }
+
+    private String codeFingerprint(String code) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(code.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest, 0, 6);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
     }
 
     @Transactional
