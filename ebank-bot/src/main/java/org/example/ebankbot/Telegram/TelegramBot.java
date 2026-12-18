@@ -2,6 +2,7 @@ package org.example.ebankbot.Telegram; // Adaptez selon votre package
 
 import org.example.ebankbot.agents.ebankIAAgent;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -12,7 +13,6 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,6 +37,7 @@ public class TelegramBot extends TelegramLongPollingBot {
     private final String creditServiceUrl;
     private final String creditBotKey;
     private final ConcurrentMap<String, PendingCredit> pendingCredits = new ConcurrentHashMap<>();
+    private boolean registered;
 
     public TelegramBot(
             ebankIAAgent aiAgent,
@@ -47,6 +48,8 @@ public class TelegramBot extends TelegramLongPollingBot {
         this.restClient = restClientBuilder.build();
         this.creditServiceUrl = creditServiceUrl;
         this.creditBotKey = creditBotKey;
+        logger.info("Telegram credit-service URL: {}; bot key configured: {}",
+                creditServiceUrl, !creditBotKey.isBlank());
     }
 
     @Override
@@ -59,17 +62,18 @@ public class TelegramBot extends TelegramLongPollingBot {
         return telegramBotUsername;
     }
 
-    @PostConstruct
-    public void registerTelegramBot() {
-        if (telegramBotToken == null || telegramBotToken.isBlank()) {
+    @Scheduled(fixedDelay = 30000)
+    public synchronized void registerTelegramBot() {
+        if (registered || telegramBotToken == null || telegramBotToken.isBlank()) {
             return;
         }
 
         try {
             TelegramBotsApi api = new TelegramBotsApi(DefaultBotSession.class);
             api.registerBot(this);
+            registered = true;
         } catch (TelegramApiException e) {
-            throw new RuntimeException("Erreur lors de l'enregistrement du bot Telegram", e);
+            logger.error("Telegram registration failed; will retry in 30 seconds", e);
         }
     }
 
@@ -142,12 +146,18 @@ public class TelegramBot extends TelegramLongPollingBot {
             send(chatId, "Usage : /link CODE (le code est fourni depuis votre espace E-Bank).");
             return;
         }
-        restClient.post()
-                .uri(creditServiceUrl + "/api/telegram/redeem")
-                .header("X-Telegram-Bot-Key", creditBotKey)
-                .body(new LinkRequest(code, chatId))
-                .retrieve()
-                .toBodilessEntity();
+        try {
+            restClient.post()
+                    .uri(creditServiceUrl + "/api/telegram/redeem")
+                    .header("X-Telegram-Bot-Key", creditBotKey)
+                    .body(new LinkRequest(code, chatId))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException exception) {
+            logger.error("Telegram link request to {} returned HTTP {}",
+                    creditServiceUrl, exception.getStatusCode());
+            throw exception;
+        }
         send(chatId, "Votre compte Telegram est associé à votre identité E-Bank.");
     }
 

@@ -1,6 +1,6 @@
 # Crédit et authentification Keycloak
 
-Le service crédit conserve ses demandes dans sa propre base H2 et est exposé par la Gateway à `/credit-service`. Keycloak authentifie les utilisateurs; aucun `JWT_SECRET` ni `IDENTITY_PROVISIONING_KEY` n'est requis. L'ancien `auth-service` n'est plus un module actif et ne doit pas être démarré.
+Le service crédit conserve ses demandes dans sa propre base H2 et est exposé par la Gateway à `/credit-service`. Keycloak authentifie les utilisateurs; aucun `JWT_SECRET` ni `IDENTITY_PROVISIONING_KEY` n'est requis. Le module `auth-service` a été supprimé.
 
 ## Démarrer Keycloak en développement
 
@@ -42,7 +42,7 @@ La configuration publique Angular se trouve dans `angular-front/public/keycloak.
 
 Adaptez cette URL si Keycloak n'est pas accessible depuis le navigateur à `localhost:8180`. Le service crédit valide les jetons contre l'issuer `http://localhost:8180/realms/ebank`; remplacez la variable `KEYCLOAK_ISSUER_URI` si l'URL joignable depuis le service est différente. L'issuer doit correspondre exactement au claim `iss` des jetons.
 
-Démarrez Config Server, Eureka, `customer-service`, Gateway et `credit-service`, puis Angular. **Ne démarrez pas `auth-service`** : la connexion est gérée par Keycloak. Pour le dépôt Telegram, configurez encore `TELEGRAM_CREDIT_BOT_KEY` avec la même valeur dans `credit-service` et `ebank-bot`; cette clé interne reste distincte du token Telegram.
+Démarrez Config Server, Eureka, `customer-service`, Gateway et `credit-service`, puis Angular. La connexion est gérée par Keycloak. Pour le dépôt Telegram, configurez encore `TELEGRAM_CREDIT_BOT_KEY` avec la même valeur dans `credit-service` et `ebank-bot`; cette clé interne reste distincte du token Telegram.
 
 ## Vérifier
 
