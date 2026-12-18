@@ -40,6 +40,7 @@ export class CreditApplications implements OnInit {
   notice: string | null = null;
   confirmed = false;
   loading = false;
+  creatingTelegramLink = false;
 
   ngOnInit(): void {
     this.loadApplications();
@@ -80,13 +81,22 @@ export class CreditApplications implements OnInit {
   }
 
   createTelegramLink(): void {
+    if (this.creatingTelegramLink) return;
+    this.creatingTelegramLink = true;
+    this.linkCode = null;
+    this.error = null;
+    this.notice = null;
     this.http.post<LinkCodeResponse>('http://localhost:9999/credit-service/api/telegram/link-codes', {}).subscribe({
       next: ({ code, expiresAt }) => {
         this.linkCode = code;
-        this.notice = `Dans Telegram, envoyez /link ${code} au bot avant ${new Date(expiresAt).toLocaleTimeString()}.`;
-        this.error = null;
+        this.notice = `Tout nouveau code invalide le précédent. Envoyez /link ${code} au bot avant `
+          + `${new Date(expiresAt).toLocaleTimeString()}.`;
+        this.creatingTelegramLink = false;
       },
-      error: () => (this.error = 'Impossible de créer un code d’association Telegram.'),
+      error: () => {
+        this.error = 'Impossible de créer un code d’association Telegram.';
+        this.creatingTelegramLink = false;
+      },
     });
   }
 

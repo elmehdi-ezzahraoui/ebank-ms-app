@@ -38,8 +38,9 @@
       <div class="card-body">
         <h2 class="h4">Associer Telegram</h2>
         <p>Créez un code puis envoyez-le au bot privé avec la commande <code>/link CODE</code>.</p>
-        <button class="btn btn-outline-primary" type="button" (click)="createTelegramLink()">
-          Créer un code d’association
+        <button class="btn btn-outline-primary" type="button" (click)="createTelegramLink()"
+          [disabled]="creatingTelegramLink">
+          {{ creatingTelegramLink ? 'Création du code…' : (linkCode ? 'Créer un nouveau code' : 'Créer un code d’association') }}
         </button>
         @if (linkCode) { <p class="mt-2 mb-0"><code>{{ linkCode }}</code></p> }
       </div>
