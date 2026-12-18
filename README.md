@@ -200,4 +200,19 @@ Interface dédiée au rôle **Conseiller** listant l'ensemble des demandes `En a
 
 ![Espace conseiller - Demandes à traiter](captures/69.png)
 
+---
+
+### 16. Association du Compte Telegram (`EbankBot04`)
+
+#### 🔹 16.1. Génération du Code d'Association dans Angular (`localhost:4200/credits`)
+Génération d'un code temporaire à usage unique (`39895926-27d1-4bd5-88d4-d13678c68cc5`) depuis l'espace client authentifié afin d'envoyer `/link CODE` au bot Telegram avant expiration[cite: 19].
+
+![Génération du code d'association Telegram](captures/70.png)
+
+---
+
+#### 🔹 16.2. Validation de l'Association du Compte Telegram (`/link CODE`)
+Confirmation de la liaison réussie entre le compte Telegram et l'identité client E-Bank via la commande `/link CODE` dans `EbankBot04`, permettant le dépôt de demandes de crédit depuis Telegram[cite: 20].
+
+![Association réussie du compte Telegram](captures/71_2.jpeg)
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi

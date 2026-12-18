@@ -4,11 +4,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.example.creditservice.entity.TelegramLinkCode;
+import org.example.creditservice.repository.TelegramLinkCodeRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -23,6 +26,9 @@ class TelegramSecurityIntegrationTests {
     @LocalServerPort
     private int port;
 
+    @Autowired
+    private TelegramLinkCodeRepository linkCodes;
+
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     @Test
@@ -33,6 +39,29 @@ class TelegramSecurityIntegrationTests {
                 .build();
 
         assertEquals(403, httpClient.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void redeemEndpointReturnsGoneForAnUnknownLinkCode() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(uri("/api/telegram/redeem"))
+                .header("Content-Type", "application/json")
+                .header("X-Telegram-Bot-Key", "test-key")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"code\":\"unknown\",\"chatId\":\"test\"}"))
+                .build();
+
+        assertEquals(410, httpClient.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void redeemEndpointAcceptsAValidLinkCode() throws Exception {
+        linkCodes.save(new TelegramLinkCode("valid-code", "customer-1", Instant.now().plusSeconds(600)));
+        HttpRequest request = HttpRequest.newBuilder(uri("/api/telegram/redeem"))
+                .header("Content-Type", "application/json")
+                .header("X-Telegram-Bot-Key", "test-key")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"code\":\"valid-code\",\"chatId\":\"test-chat\"}"))
+                .build();
+
+        assertEquals(204, httpClient.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
     }
 
     @Test

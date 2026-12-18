@@ -154,8 +154,23 @@ public class TelegramBot extends TelegramLongPollingBot {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException exception) {
-            logger.error("Telegram link request to {} returned HTTP {}",
-                    creditServiceUrl, exception.getStatusCode());
+            logger.error("Telegram link request to {}/api/telegram/redeem returned HTTP {}: {}",
+                    creditServiceUrl, exception.getStatusCode(), exception.getResponseBodyAsString());
+            int status = exception.getStatusCode().value();
+            if (status == 410) {
+                send(chatId, "Ce code d'association est invalide ou expiré. Générez un nouveau code dans "
+                        + "votre espace E-Bank et envoyez /link CODE avant son expiration.");
+                return;
+            }
+            if (status == 404) {
+                send(chatId, "Le service de liaison Telegram est introuvable. L'adresse du service de crédit "
+                        + "est à vérifier ; réessayez plus tard.");
+                return;
+            }
+            if (status == 409) {
+                send(chatId, "Ce compte Telegram ou ce compte E-Bank est déjà associé à un autre compte.");
+                return;
+            }
             throw exception;
         }
         send(chatId, "Votre compte Telegram est associé à votre identité E-Bank.");

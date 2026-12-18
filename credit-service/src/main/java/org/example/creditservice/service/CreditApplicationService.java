@@ -92,7 +92,7 @@ public class CreditApplicationService {
     @Transactional
     public void redeemLinkCode(TelegramRedeemRequest request) {
         TelegramLinkCode code = linkCodes.findById(request.code())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid or expired link code"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.GONE, "Invalid or expired link code"));
         if (code.getExpiresAt().isBefore(Instant.now())) {
             linkCodes.delete(code);
             throw new ResponseStatusException(HttpStatus.GONE, "Telegram link code has expired");

@@ -1,7 +1,9 @@
 package org.example.ebankbot.agents;
 
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,9 +35,15 @@ public class ebankIAAgent {
         this.objectMapper = objectMapper;
         this.customerServiceUrl = customerServiceUrl;
         this.accountServiceUrl = accountServiceUrl;
+        String availableToolNames = Arrays.stream(tools.getToolCallbacks())
+                .map(tool -> tool.getToolDefinition().name())
+                .sorted()
+                .collect(Collectors.joining(", "));
         this.chatClient = builder
                 .defaultSystem("Tu es un assistant IA pour une banque en ligne. " +
                         "Tu dois répondre aux questions des clients de manière polie et professionnelle. " +
+                        "Les seuls outils que tu peux appeler sont ceux dont le nom exact figure dans cette liste : "
+                        + availableToolNames + ". N'invente jamais de nom d'outil. " +
                         "Pour toute information sur les clients ou les comptes, utilise les outils bancaires " +
                         "et ne fabrique jamais de données. N'utilise l'outil MCP de demande de crédit " +
                         "que si le message système fournit un jeton de confirmation à usage unique. " +
@@ -97,6 +105,7 @@ public class ebankIAAgent {
             return chatClient.prompt()
                     .system("Réponds à la demande en utilisant uniquement les données bancaires fournies. " +
                             "N'invente, ne modifie et ne complète aucune donnée. " +
+                            "N'appelle aucun outil : les données nécessaires sont déjà fournies ci-dessous. " +
                             "Respecte exactement le format demandé par l'utilisateur. " +
                             "S'il demande un tableau, réponds avec un tableau Markdown ; sinon, utilise le format demandé. " +
                             "Réponds en français.")
