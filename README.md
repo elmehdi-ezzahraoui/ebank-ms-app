@@ -179,4 +179,25 @@ Liste des utilisateurs configurés dans le realm `ebank` (`admin` et `mehdi`) de
 
 ---
 
+### 15. Authentification Angular et Gestion des Demandes de Crédit
+
+#### 🔹 15.1. Page de Connexion E-Bank via Keycloak (`localhost:4200/login`)
+Écran d'authentification du frontend Angular redirigeant l'utilisateur vers le portail sécurisé **Keycloak** (OpenID Connect) afin d'accéder aux espaces **Comptes**, **Crédits** et **Assistant IA**.
+
+![Page de connexion E-Bank via Keycloak](captures/67.png)
+
+---
+
+#### 🔹 15.2. Espace Client – Dépôt et Suivi des Demandes de Crédit (`localhost:4200/credits`)
+Interface dédiée au rôle **Client** permettant de saisir une nouvelle demande de crédit (montant et durée avec confirmation explicite), de générer un code d'association pour le bot Telegram (`/link CODE`), et de consulter l'historique de ses propres demandes (référence, montant, durée, statut `En attente`, motif et date).
+
+![Espace client - Mes demandes de crédit](captures/68.png)
+
+---
+
+#### 🔹 15.3. Espace Conseiller – Traitement des Demandes de Crédit (`localhost:4200/credits`)
+Interface dédiée au rôle **Conseiller** listant l'ensemble des demandes `En attente` à traiter, avec un champ de saisie pour le **motif de la décision** et les actions **Accepter** ou **Refuser**.
+
+![Espace conseiller - Demandes à traiter](captures/69.png)
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi
