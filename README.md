@@ -223,7 +223,7 @@ Confirmation de la liaison réussie entre le compte Telegram et l'identité clie
 #### 🔹 17.1. Parcours de Demande et Confirmation sur Telegram (`/credit` → `CONFIRMER`)
 Après liaison du compte via `/link CODE`, l'utilisateur lance `/credit` dans `EbankBot04`, saisit le montant (`5000` EUR) et la durée (`24` mois), valide le récapitulatif avec `CONFIRMER`, puis reçoit la référence enregistrée (`CR-0784E2F3278045B6`, statut `En attente`)[cite: 10].
 
-![Demande de crédit confirmée sur Telegram](captures/73.jpg)
+![Demande de crédit confirmée sur Telegram](captures/73.png)
 
 ---
 
