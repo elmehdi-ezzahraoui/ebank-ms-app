@@ -114,7 +114,14 @@ public class CreditApplicationService {
                     codeFingerprint(request.code()), code.getExpiresAt());
             throw new ResponseStatusException(HttpStatus.GONE, "Telegram link code has expired");
         }
-        if (telegramIdentities.existsById(request.chatId())) {
+        var existingChatIdentity = telegramIdentities.findById(request.chatId());
+        if (existingChatIdentity.isPresent()) {
+            if (existingChatIdentity.get().getCustomerId().equals(code.getCustomerId())) {
+                linkCodes.delete(code);
+                logger.info("Telegram link code redeemed for existing identity; fingerprint={}",
+                        codeFingerprint(request.code()));
+                return;
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This Telegram account is already linked");
         }
         if (telegramIdentities.findByCustomerId(code.getCustomerId()).isPresent()) {

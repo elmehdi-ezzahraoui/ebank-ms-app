@@ -3,9 +3,11 @@ package org.example.creditservice.service;
 import org.example.creditservice.dto.CreditApplicationRequest;
 import org.example.creditservice.dto.CreditDecisionRequest;
 import org.example.creditservice.dto.TelegramConfirmationRequest;
+import org.example.creditservice.dto.TelegramRedeemRequest;
 import org.example.creditservice.entity.CreditApplication;
 import org.example.creditservice.entity.TelegramConfirmation;
 import org.example.creditservice.entity.TelegramIdentity;
+import org.example.creditservice.entity.TelegramLinkCode;
 import org.example.creditservice.repository.CreditApplicationRepository;
 import org.example.creditservice.repository.TelegramConfirmationRepository;
 import org.example.creditservice.repository.TelegramIdentityRepository;
@@ -92,5 +94,33 @@ class CreditApplicationServiceTests {
         assertEquals("TELEGRAM", response.channel());
         assertEquals("En attente", response.status());
         assertNotNull(confirmation.getApplicationReference());
+    }
+
+    @Test
+    void redeemingCodeForAlreadyLinkedChatAndCustomerIsIdempotent() {
+        TelegramLinkCode code = new TelegramLinkCode("link-code", "customer-17", Instant.now().plusSeconds(120));
+        when(linkCodes.findById("link-code")).thenReturn(Optional.of(code));
+        when(telegramIdentities.findById("telegram-42"))
+                .thenReturn(Optional.of(new TelegramIdentity("telegram-42", "customer-17")));
+
+        assertDoesNotThrow(() -> service.redeemLinkCode(new TelegramRedeemRequest("link-code", "telegram-42")));
+
+        verify(linkCodes).delete(code);
+        verify(telegramIdentities, never()).save(any(TelegramIdentity.class));
+        verify(telegramIdentities, never()).findByCustomerId(any());
+    }
+
+    @Test
+    void redeemingCodeCannotReassignAnAlreadyLinkedTelegramChat() {
+        TelegramLinkCode code = new TelegramLinkCode("link-code", "customer-18", Instant.now().plusSeconds(120));
+        when(linkCodes.findById("link-code")).thenReturn(Optional.of(code));
+        when(telegramIdentities.findById("telegram-42"))
+                .thenReturn(Optional.of(new TelegramIdentity("telegram-42", "customer-17")));
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.redeemLinkCode(new TelegramRedeemRequest("link-code", "telegram-42")));
+
+        verify(telegramIdentities, never()).save(any(TelegramIdentity.class));
+        verify(linkCodes, never()).delete(code);
     }
 }

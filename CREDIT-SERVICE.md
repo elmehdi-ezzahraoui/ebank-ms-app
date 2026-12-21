@@ -56,4 +56,4 @@ API exposées via Gateway :
 - `POST /credit-service/api/credit-applications/{reference}/decision` — décision conseiller, motif obligatoire; une décision ne peut pas être remplacée.
 - `POST /credit-service/api/telegram/link-codes` — crée un code d'association Telegram pour le client.
 
-Le bot attend la confirmation explicite `CONFIRMER` avant d'utiliser l'outil MCP. Une conversation interrompue avant cette confirmation ne crée aucune demande.
+Renvoyer un code au même compte Telegram déjà associé au même client est sans effet et ne crée pas de doublon. Le bot attend la confirmation explicite `CONFIRMER` avant d'utiliser l'outil MCP. Une conversation interrompue avant cette confirmation ne crée aucune demande.

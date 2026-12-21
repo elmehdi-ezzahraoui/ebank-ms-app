@@ -168,7 +168,8 @@ public class TelegramBot extends TelegramLongPollingBot {
                 return;
             }
             if (status == 409) {
-                send(chatId, "Ce compte Telegram ou ce compte E-Bank est déjà associé à un autre compte.");
+                send(chatId, "Cette association existe déjà avec un autre compte. Pour éviter de rattacher "
+                        + "une demande au mauvais client, vérifiez le compte E-Bank utilisé ou contactez un conseiller.");
                 return;
             }
             throw exception;

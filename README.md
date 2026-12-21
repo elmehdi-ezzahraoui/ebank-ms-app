@@ -215,4 +215,21 @@ Génération d'un code temporaire à usage unique (`39895926-27d1-4bd5-88d4-d136
 Confirmation de la liaison réussie entre le compte Telegram et l'identité client E-Bank via la commande `/link CODE` dans `EbankBot04`, permettant le dépôt de demandes de crédit depuis Telegram[cite: 20].
 
 ![Association réussie du compte Telegram](captures/71.jpeg)
+
+---
+
+### 17. Dépôt de Crédit via Telegram (`EbankBot04`) et Vérification dans E-Bank
+
+#### 🔹 17.1. Parcours de Demande et Confirmation sur Telegram (`/credit` → `CONFIRMER`)
+Après liaison du compte via `/link CODE`, l'utilisateur lance `/credit` dans `EbankBot04`, saisit le montant (`5000` EUR) et la durée (`24` mois), valide le récapitulatif avec `CONFIRMER`, puis reçoit la référence enregistrée (`CR-0784E2F3278045B6`, statut `En attente`)[cite: 10].
+
+![Demande de crédit confirmée sur Telegram](captures/73.jpg)
+
+---
+
+#### 🔹 17.2. Consultation de la Demande Créée dans E-Bank
+Vérification de la présence du dossier `CR-0784E2F3278045B6` (`€5,000.00`, `24 mois`, `En attente`, `12/21/26, 3:42 PM`) dans la liste des demandes gérées par `credit-service`[cite: 9].
+
+![Vérification de la référence de crédit CR-0784E2F3278045B6](captures/72.png)
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi
