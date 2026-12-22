@@ -29,6 +29,30 @@
     <p class="alert alert-danger mt-3" role="alert">{{ errorMessage }}</p>
   }
 
+  @if (pendingCredit; as credit) {
+    <section class="card mt-3" aria-labelledby="credit-draft-title">
+      <div class="card-body">
+        <h3 id="credit-draft-title" class="h5">Récapitulatif de la demande</h3>
+        <p>Montant : {{ credit.amount | currency:'EUR' }}</p>
+        <p>Durée : {{ credit.durationMonths }} mois</p>
+        <p>La demande sera rattachée automatiquement au compte client connecté.</p>
+        <div class="form-check mb-3">
+          <input id="confirm-assistant-credit" class="form-check-input" type="checkbox"
+            name="confirmAssistantCredit" [(ngModel)]="creditConfirmed">
+          <label class="form-check-label" for="confirm-assistant-credit">
+            Je confirme le dépôt de cette demande de crédit.
+          </label>
+        </div>
+        <button class="btn btn-primary me-2" type="button" (click)="confirmCreditRequest()"
+          [disabled]="!creditConfirmed || creditSubmitting">
+          {{ creditSubmitting ? 'Enregistrement…' : 'Confirmer le dépôt' }}
+        </button>
+        <button class="btn btn-outline-secondary" type="button" (click)="cancelCreditRequest()"
+          [disabled]="creditSubmitting">Annuler</button>
+      </div>
+    </section>
+  }
+
   @if (response$ | async; as botResponse) {
     <div class="card mt-3">
       <div class="card-body bot-response" aria-live="polite">

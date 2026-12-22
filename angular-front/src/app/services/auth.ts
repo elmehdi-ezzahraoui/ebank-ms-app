@@ -36,6 +36,11 @@ export class Auth {
     return typeof customerId === 'string' || typeof customerId === 'number' ? String(customerId) : null;
   }
 
+  subject(): string | null {
+    const subject = this.keycloak?.tokenParsed?.sub;
+    return typeof subject === 'string' ? subject : null;
+  }
+
   isAuthenticated(): boolean {
     return this.keycloak?.authenticated === true;
   }
