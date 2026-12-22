@@ -28,6 +28,12 @@ Cette configuration est destinée au développement local, pas à la production.
 
 Les clients doivent d'abord exister dans `customer-service`. Chaque compte Keycloak est une identité de connexion distincte; créer un utilisateur Keycloak ne crée pas un client bancaire. Les rôles applicatifs utilisés actuellement sont `CLIENT` et `ADVISOR`; aucun rôle `ADMIN` E-Bank n'est implémenté.
 
+Si un client peut se connecter mais ne peut pas déposer de demande et voit une erreur indiquant que `customerId` manque, vérifiez l'attribut **customerId** de son utilisateur et le mapper du client `ebank-angular`. Déconnectez ensuite complètement l'utilisateur puis reconnectez-le pour obtenir un nouveau jeton. L'interface ne demande jamais au client de saisir cet identifiant et l'API ne fait pas confiance à une valeur envoyée dans le formulaire.
+
+La page **Comptes** et les API `/ebank-service/api/accounts/**` sont réservées au rôle `ADVISOR`. Un client ne voit pas le lien dans Angular et l'API refuse également son jeton s'il tente d'appeler directement cette route.
+
+Dans l'Assistant IA Angular, un client peut demander un crédit en langage naturel, préciser le montant et la durée, puis confirmer le récapitulatif. L'enregistrement utilise le jeton Keycloak du client connecté : il n'a pas à fournir son nom ou son identifiant. Le dépôt Telegram et sa confirmation MCP restent indépendants.
+
 ## Configurer l'application et la lancer
 
 La configuration publique Angular se trouve dans `angular-front/public/keycloak.json` :

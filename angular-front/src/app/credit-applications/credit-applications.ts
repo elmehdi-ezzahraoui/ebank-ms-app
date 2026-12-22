@@ -43,10 +43,16 @@ export class CreditApplications implements OnInit {
   creatingTelegramLink = false;
 
   ngOnInit(): void {
+    if (this.auth.role() === 'CLIENT' && !this.auth.customerId()) {
+      this.error = 'Votre compte Keycloak n’est pas associé à un identifiant client. '
+        + 'Contactez votre conseiller pour faire configurer customerId, puis reconnectez-vous.';
+      return;
+    }
     this.loadApplications();
   }
 
   loadApplications(): void {
+    if (this.auth.role() === 'CLIENT' && !this.auth.customerId()) return;
     const url = this.auth.role() === 'ADVISOR' ? this.endpoint + '/pending' : this.endpoint + '/mine';
     this.http.get<CreditApplication[]>(url).subscribe({
       next: (items) => {
@@ -59,6 +65,11 @@ export class CreditApplications implements OnInit {
 
   submit(): void {
     if (!this.confirmed || this.amount === null || this.loading) return;
+    if (this.auth.role() !== 'ADVISOR' && !this.auth.customerId()) {
+      this.error = 'Votre compte Keycloak n’est pas associé à un identifiant client. '
+        + 'Contactez votre conseiller pour faire configurer customerId, puis reconnectez-vous.';
+      return;
+    }
     this.loading = true;
     this.error = null;
     this.notice = null;
@@ -82,6 +93,11 @@ export class CreditApplications implements OnInit {
 
   createTelegramLink(): void {
     if (this.creatingTelegramLink) return;
+    if (!this.auth.customerId()) {
+      this.error = 'Votre compte Keycloak n’est pas associé à un identifiant client. '
+        + 'Contactez votre conseiller pour faire configurer customerId, puis reconnectez-vous.';
+      return;
+    }
     this.creatingTelegramLink = true;
     this.linkCode = null;
     this.error = null;
