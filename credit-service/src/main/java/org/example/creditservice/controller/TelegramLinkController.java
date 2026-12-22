@@ -12,6 +12,7 @@ import org.example.creditservice.service.CreditApplicationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -59,6 +60,16 @@ public class TelegramLinkController {
             @PathVariable String chatId) {
         requireBot(suppliedKey);
         return service.isTelegramLinked(chatId);
+    }
+
+    @GetMapping("/chat/{customerId}")
+    public ResponseEntity<String> getChatId(
+            @RequestHeader(value = "X-Telegram-Bot-Key", required = false) String suppliedKey,
+            @PathVariable String customerId) {
+        requireBot(suppliedKey);
+        return service.findTelegramChatId(customerId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/confirmations")

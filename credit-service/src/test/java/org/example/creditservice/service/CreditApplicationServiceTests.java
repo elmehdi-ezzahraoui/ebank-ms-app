@@ -8,6 +8,8 @@ import org.example.creditservice.entity.CreditApplication;
 import org.example.creditservice.entity.TelegramConfirmation;
 import org.example.creditservice.entity.TelegramIdentity;
 import org.example.creditservice.entity.TelegramLinkCode;
+import org.example.creditservice.kafka.CreditDecisionEvent;
+import org.example.creditservice.kafka.CreditEventProducer;
 import org.example.creditservice.repository.CreditApplicationRepository;
 import org.example.creditservice.repository.TelegramConfirmationRepository;
 import org.example.creditservice.repository.TelegramIdentityRepository;
@@ -33,11 +35,13 @@ class CreditApplicationServiceTests {
     @Mock TelegramLinkCodeRepository linkCodes;
     @Mock TelegramIdentityRepository telegramIdentities;
     @Mock TelegramConfirmationRepository confirmations;
+    @Mock CreditEventProducer creditEventProducer;
     private CreditApplicationService service;
 
     @BeforeEach
     void setUp() {
-        service = new CreditApplicationService(applications, linkCodes, telegramIdentities, confirmations);
+        service = new CreditApplicationService(
+                applications, linkCodes, telegramIdentities, confirmations, creditEventProducer);
     }
 
     @Test
@@ -63,8 +67,11 @@ class CreditApplicationServiceTests {
         assertEquals("Acceptée", accepted.status());
         assertEquals("Dossier complet", accepted.decisionReason());
         assertNotNull(accepted.decidedAt());
+        verify(creditEventProducer).publish(
+                new CreditDecisionEvent("CR-TEST", "customer-17", true, "Dossier complet"));
         assertThrows(ResponseStatusException.class,
                 () -> service.decide("CR-TEST", new CreditDecisionRequest(false, "Changement de décision")));
+        verifyNoMoreInteractions(creditEventProducer);
     }
 
     @Test

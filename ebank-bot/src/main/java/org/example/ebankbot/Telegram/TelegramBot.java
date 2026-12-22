@@ -265,6 +265,12 @@ public class TelegramBot extends TelegramLongPollingBot {
         }
     }
 
+    public void notifyCreditDecision(String chatId, boolean accepted, String reference, String reason) {
+        String decision = accepted ? "acceptée" : "refusée";
+        send(chatId, "La demande de crédit " + reference + " a été " + decision
+                + ". Motif : " + reason);
+    }
+
     private record PendingCredit(BigDecimal amount, Integer durationMonths, Instant expiresAt) {}
     private record LinkRequest(String code, String chatId) {}
     private record ConfirmationRequest(String chatId, BigDecimal amount, int durationMonths) {}

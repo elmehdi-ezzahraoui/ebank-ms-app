@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.example.creditservice.dto.CreditApplicationRequest;
@@ -21,6 +22,8 @@ import org.example.creditservice.entity.CreditApplicationStatus;
 import org.example.creditservice.entity.TelegramConfirmation;
 import org.example.creditservice.entity.TelegramIdentity;
 import org.example.creditservice.entity.TelegramLinkCode;
+import org.example.creditservice.kafka.CreditDecisionEvent;
+import org.example.creditservice.kafka.CreditEventProducer;
 import org.example.creditservice.repository.CreditApplicationRepository;
 import org.example.creditservice.repository.TelegramConfirmationRepository;
 import org.example.creditservice.repository.TelegramIdentityRepository;
@@ -40,16 +43,19 @@ public class CreditApplicationService {
     private final TelegramLinkCodeRepository linkCodes;
     private final TelegramIdentityRepository telegramIdentities;
     private final TelegramConfirmationRepository confirmations;
+    private final CreditEventProducer creditEventProducer;
 
     public CreditApplicationService(
             CreditApplicationRepository applications,
             TelegramLinkCodeRepository linkCodes,
             TelegramIdentityRepository telegramIdentities,
-            TelegramConfirmationRepository confirmations) {
+            TelegramConfirmationRepository confirmations,
+            CreditEventProducer creditEventProducer) {
         this.applications = applications;
         this.linkCodes = linkCodes;
         this.telegramIdentities = telegramIdentities;
         this.confirmations = confirmations;
+        this.creditEventProducer = creditEventProducer;
     }
 
     @Transactional
@@ -86,7 +92,11 @@ public class CreditApplicationService {
         } catch (IllegalStateException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage());
         }
-        return CreditApplicationResponse.from(application);
+        CreditApplicationResponse response = CreditApplicationResponse.from(application);
+        creditEventProducer.publish(new CreditDecisionEvent(
+                application.getReference(), application.getCustomerId(),
+                request.accepted(), application.getDecisionReason()));
+        return response;
     }
 
     @Transactional
@@ -155,6 +165,11 @@ public class CreditApplicationService {
     @Transactional(readOnly = true)
     public boolean isTelegramLinked(String chatId) {
         return telegramIdentities.existsById(chatId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> findTelegramChatId(String customerId) {
+        return telegramIdentities.findChatIdByCustomerId(customerId);
     }
 
     @Transactional
