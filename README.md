@@ -239,6 +239,6 @@ Vérification de la présence du dossier `CR-0784E2F3278045B6` (`€5,000.00`, `
 #### 🔹 18.1. Démarrage du Broker Kafka (`apache/kafka:4.1.1`)
 Lancement du conteneur `kafka` dans la stack Docker Compose `ebank-ms-app` (exposé sur le port `9092:9092`). Les logs confirment le passage en mode **KRaft** (`KafkaRaftServer nodeId=1`), la disponibilité du endpoint `PLAINTEXT` sur `0.0.0.0:9092` et le message `Kafka Server started`[cite: 11].
 
-![Broker Apache Kafka démarré dans Docker Desktop](captures/74.jpg)
+![Broker Apache Kafka démarré dans Docker Desktop](captures/74.png)
 
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi
