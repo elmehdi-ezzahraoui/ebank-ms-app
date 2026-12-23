@@ -12,6 +12,8 @@ import org.springframework.context.annotation.Bean;
 
 import java.util.Date;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 
 @SpringBootApplication
 @EnableFeignClients //obligatoire pour activer Feign dans l'application
@@ -25,14 +27,18 @@ public class EbankServiceApplication {
     CommandLineRunner start(BankAccountRepository bankAccountRepository) {
         return args -> {
             // Boucle pour générer 10 comptes bancaires attribués aux clients (customerId de 1 à 4)
+            Set<Long> customersWithPrimaryAccount = new HashSet<>();
             for (int i = 1; i <= 10; i++) {
+                long customerId = (long) ((i % 4) + 1);
+                boolean primaryAccount = customersWithPrimaryAccount.add(customerId);
                 BankAccount account = BankAccount.builder()
                         .id(UUID.randomUUID().toString())
                         .createdAt(new Date())
                         .balance(2000.0 + Math.random() * 80000)
-                        .currency(i % 2 == 0 ? Currency.MAD : Currency.EUR)
-                        .type(i % 3 == 0 ? AccountType.SAVINGS_ACCOUNT : AccountType.CURRENT_ACCOUNT)
-                        .customerId((long) ((i % 4) + 1))
+                        .currency(primaryAccount ? Currency.EUR : (i % 2 == 0 ? Currency.MAD : Currency.EUR))
+                        .type(primaryAccount ? AccountType.CURRENT_ACCOUNT
+                                : (i % 3 == 0 ? AccountType.SAVINGS_ACCOUNT : AccountType.CURRENT_ACCOUNT))
+                        .customerId(customerId)
                         .build();
 
                 bankAccountRepository.save(account);

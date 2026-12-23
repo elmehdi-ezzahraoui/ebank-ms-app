@@ -10,10 +10,13 @@
           <li class="nav-item">
             <a class="nav-link" routerLink="/accounts">Comptes</a>
           </li>
+          <li class="nav-item"><a class="nav-link" routerLink="/dashboard">Tableau de bord</a></li>
         }
         <li class="nav-item">
           <a class="nav-link" routerLink="/credits">Crédits</a>
         </li>
+        @if (auth.role() === 'ADVISOR') { <li class="nav-item"><a class="nav-link" routerLink="/analytics">Analytics</a></li> }
+        <li class="nav-item"><a class="nav-link" routerLink="/statements">Relevés</a></li>
         <li class="nav-item">
           <a class="nav-link" routerLink="/bot">Assistant IA</a>
         </li>

@@ -4,6 +4,7 @@ import org.example.creditservice.dto.CreditApplicationRequest;
 import org.example.creditservice.dto.CreditDecisionRequest;
 import org.example.creditservice.dto.TelegramConfirmationRequest;
 import org.example.creditservice.dto.TelegramRedeemRequest;
+import org.example.creditservice.client.EbankDisbursementClient;
 import org.example.creditservice.entity.CreditApplication;
 import org.example.creditservice.entity.TelegramConfirmation;
 import org.example.creditservice.entity.TelegramIdentity;
@@ -11,6 +12,7 @@ import org.example.creditservice.entity.TelegramLinkCode;
 import org.example.creditservice.kafka.CreditDecisionEvent;
 import org.example.creditservice.kafka.CreditEventProducer;
 import org.example.creditservice.repository.CreditApplicationRepository;
+import org.example.creditservice.repository.CreditNotificationRepository;
 import org.example.creditservice.repository.TelegramConfirmationRepository;
 import org.example.creditservice.repository.TelegramIdentityRepository;
 import org.example.creditservice.repository.TelegramLinkCodeRepository;
@@ -36,12 +38,15 @@ class CreditApplicationServiceTests {
     @Mock TelegramIdentityRepository telegramIdentities;
     @Mock TelegramConfirmationRepository confirmations;
     @Mock CreditEventProducer creditEventProducer;
+    @Mock CreditNotificationRepository notifications;
+    @Mock EbankDisbursementClient ebankDisbursementClient;
     private CreditApplicationService service;
 
     @BeforeEach
     void setUp() {
         service = new CreditApplicationService(
-                applications, linkCodes, telegramIdentities, confirmations, creditEventProducer);
+                applications, linkCodes, telegramIdentities, confirmations, creditEventProducer, notifications,
+                ebankDisbursementClient);
     }
 
     @Test
@@ -62,16 +67,39 @@ class CreditApplicationServiceTests {
                 new BigDecimal("2500"), 24, "ANGULAR");
         when(applications.findByReferenceForUpdate("CR-TEST")).thenReturn(Optional.of(pending));
 
-        var accepted = service.decide("CR-TEST", new CreditDecisionRequest(true, "Dossier complet"));
+        var accepted = service.decide("CR-TEST", new CreditDecisionRequest(true, "Dossier complet"), "Bearer advisor-token");
 
         assertEquals("Acceptée", accepted.status());
         assertEquals("Dossier complet", accepted.decisionReason());
         assertNotNull(accepted.decidedAt());
+        verify(ebankDisbursementClient).disburse(
+                eq("Bearer advisor-token"),
+                argThat(request -> request.reference().equals("CR-TEST")
+                        && request.customerIdentity().equals("customer-17")
+                        && request.amount().equals(new BigDecimal("2500"))));
         verify(creditEventProducer).publish(
                 new CreditDecisionEvent("CR-TEST", "customer-17", true, "Dossier complet"));
+        verify(notifications).save(argThat(notification ->
+                notification.getEventId().equals("CR-TEST:ACCEPTED")
+                        && notification.getCustomerId().equals("customer-17")));
         assertThrows(ResponseStatusException.class,
-                () -> service.decide("CR-TEST", new CreditDecisionRequest(false, "Changement de décision")));
+                () -> service.decide("CR-TEST", new CreditDecisionRequest(false, "Changement de décision"), "Bearer advisor-token"));
         verifyNoMoreInteractions(creditEventProducer);
+    }
+
+    @Test
+    void refusedApplicationDoesNotDisburseMoney() {
+        CreditApplication pending = new CreditApplication("CR-REFUSED", "customer-17",
+                new BigDecimal("2500"), 24, "ANGULAR");
+        when(applications.findByReferenceForUpdate("CR-REFUSED")).thenReturn(Optional.of(pending));
+        when(notifications.findById("CR-REFUSED:REFUSED")).thenReturn(Optional.empty());
+        when(notifications.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var refused = service.decide(
+                "CR-REFUSED", new CreditDecisionRequest(false, "Dossier incomplet"), "Bearer advisor-token");
+
+        assertEquals("Refusée", refused.status());
+        verifyNoInteractions(ebankDisbursementClient);
     }
 
     @Test

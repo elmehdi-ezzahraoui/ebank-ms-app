@@ -241,4 +241,18 @@ Lancement du conteneur `kafka` dans la stack Docker Compose `ebank-ms-app` (expo
 
 ![Broker Apache Kafka démarré dans Docker Desktop](captures/74.png)
 
+---
+
+### 19. Relevés Mensuels (Spring Batch) et Tableau de Bord Conseiller
+
+#### 🔹 19.1. Consultation et Téléchargement des Relevés Mensuels (`localhost:4200/statements`)
+Affichage du relevé généré pour le **Compte courant `•••• 3E28`** sur le mois demandé (**décembre 2026**) avec le récapitulatif des KPI (**Solde d'ouverture** : `€4,355.28`, **Total débits** : `€0.00`, **Total crédits** : `€1,200.00`, **Solde de clôture** : `€5,555.28`), le détail des opérations de `2026-12` et le bouton **Télécharger CSV**[cite: 6].
+
+![Relevés mensuels dans Angular](captures/75.png)
+
+#### 🔹 19.2. Tableau de Bord des Crédits — Espace Conseiller (`localhost:4200/dashboard`)
+Vue consolidée des demandes issues d'**Angular** et de **Telegram / MCP** sur la période filtrée (`01/12/2026` au `23/12/2026`) : **En attente** (`2`), **Acceptées** (`3`), **Refusées** (`0`), **Délai moyen dépôt → décision** (`0.5 h`), ainsi que la répartition par canal (**Angular** : `4`, **Telegram / MCP** : `1`)[cite: 7].
+
+![Tableau de bord conseiller des crédits dans Angular](captures/76.png)
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi

@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
@@ -14,17 +15,23 @@ import java.util.UUID;
 import org.example.creditservice.dto.CreditApplicationRequest;
 import org.example.creditservice.dto.CreditApplicationResponse;
 import org.example.creditservice.dto.CreditDecisionRequest;
+import org.example.creditservice.dto.CreditDashboardStats;
+import org.example.creditservice.dto.CreditNotificationResponse;
 import org.example.creditservice.dto.TelegramConfirmationRequest;
 import org.example.creditservice.dto.TelegramConfirmationResponse;
 import org.example.creditservice.dto.TelegramRedeemRequest;
+import org.example.creditservice.dto.CreditDisbursementRequest;
+import org.example.creditservice.client.EbankDisbursementClient;
 import org.example.creditservice.entity.CreditApplication;
 import org.example.creditservice.entity.CreditApplicationStatus;
+import org.example.creditservice.entity.CreditNotification;
 import org.example.creditservice.entity.TelegramConfirmation;
 import org.example.creditservice.entity.TelegramIdentity;
 import org.example.creditservice.entity.TelegramLinkCode;
 import org.example.creditservice.kafka.CreditDecisionEvent;
 import org.example.creditservice.kafka.CreditEventProducer;
 import org.example.creditservice.repository.CreditApplicationRepository;
+import org.example.creditservice.repository.CreditNotificationRepository;
 import org.example.creditservice.repository.TelegramConfirmationRepository;
 import org.example.creditservice.repository.TelegramIdentityRepository;
 import org.example.creditservice.repository.TelegramLinkCodeRepository;
@@ -44,18 +51,24 @@ public class CreditApplicationService {
     private final TelegramIdentityRepository telegramIdentities;
     private final TelegramConfirmationRepository confirmations;
     private final CreditEventProducer creditEventProducer;
+    private final CreditNotificationRepository notifications;
+    private final EbankDisbursementClient ebankDisbursementClient;
 
     public CreditApplicationService(
             CreditApplicationRepository applications,
             TelegramLinkCodeRepository linkCodes,
             TelegramIdentityRepository telegramIdentities,
             TelegramConfirmationRepository confirmations,
-            CreditEventProducer creditEventProducer) {
+            CreditEventProducer creditEventProducer,
+            CreditNotificationRepository notifications,
+            EbankDisbursementClient ebankDisbursementClient) {
         this.applications = applications;
         this.linkCodes = linkCodes;
         this.telegramIdentities = telegramIdentities;
         this.confirmations = confirmations;
         this.creditEventProducer = creditEventProducer;
+        this.notifications = notifications;
+        this.ebankDisbursementClient = ebankDisbursementClient;
     }
 
     @Transactional
@@ -84,9 +97,16 @@ public class CreditApplicationService {
     }
 
     @Transactional
-    public CreditApplicationResponse decide(String reference, CreditDecisionRequest request) {
+    public CreditApplicationResponse decide(String reference, CreditDecisionRequest request, String authorization) {
         CreditApplication application = applications.findByReferenceForUpdate(reference)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Credit application not found"));
+        if (request.accepted()) {
+            if (authorization == null || !authorization.startsWith("Bearer ")) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Advisor token is required for disbursement");
+            }
+            ebankDisbursementClient.disburse(authorization, new CreditDisbursementRequest(
+                    application.getReference(), application.getCustomerId(), application.getAmount()));
+        }
         try {
             application.decide(request.accepted(), request.reason().trim());
         } catch (IllegalStateException exception) {
@@ -96,7 +116,45 @@ public class CreditApplicationService {
         creditEventProducer.publish(new CreditDecisionEvent(
                 application.getReference(), application.getCustomerId(),
                 request.accepted(), application.getDecisionReason()));
+        String status = application.getStatus().label();
+        String eventId = application.getReference() + ":" + application.getStatus().name();
+        notifications.findById(eventId).orElseGet(() -> notifications.save(new CreditNotification(
+                eventId, application.getCustomerId(), application.getReference(), status,
+                request.accepted()
+                        ? "Votre demande " + application.getReference()
+                                + " a été acceptée et son montant versé sur votre compte courant en EUR."
+                        : "Votre demande " + application.getReference() + " a été refusée.",
+                application.getDecidedAt())));
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public List<CreditNotificationResponse> notificationsForCustomer(String customerId) {
+        return notifications.findAllByCustomerIdOrderByCreatedAtDesc(customerId).stream()
+                .map(CreditNotificationResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CreditDashboardStats dashboard(Instant from, Instant to) {
+        if (from == null || to == null || !from.isBefore(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid dashboard period");
+        }
+        List<CreditApplication> periodApplications = applications.findAllByOrderByCreatedAtDesc().stream()
+                .filter(application -> !application.getCreatedAt().isBefore(from)
+                        && application.getCreatedAt().isBefore(to))
+                .toList();
+        List<CreditApplication> decided = periodApplications.stream()
+                .filter(application -> application.getDecidedAt() != null).toList();
+        double averageHours = decided.isEmpty() ? 0 : decided.stream()
+                .mapToLong(application -> Duration.between(application.getCreatedAt(), application.getDecidedAt()).toSeconds())
+                .average().orElse(0) / 3600.0;
+        return new CreditDashboardStats(from, to,
+                periodApplications.stream().filter(app -> app.getStatus() == CreditApplicationStatus.PENDING).count(),
+                periodApplications.stream().filter(app -> app.getStatus() == CreditApplicationStatus.ACCEPTED).count(),
+                periodApplications.stream().filter(app -> app.getStatus() == CreditApplicationStatus.REFUSED).count(),
+                averageHours,
+                periodApplications.stream().filter(app -> app.getChannel().equalsIgnoreCase("ANGULAR")).count(),
+                periodApplications.stream().filter(app -> !app.getChannel().equalsIgnoreCase("ANGULAR")).count());
     }
 
     @Transactional

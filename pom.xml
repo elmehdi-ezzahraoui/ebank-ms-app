@@ -24,6 +24,8 @@
     <modules>
         <module>config-service</module>
         <module>credit-service</module>
+        <module>ebank-service</module>
+        <module>analytics-service</module>
     </modules>
     <scm>
         <connection/>

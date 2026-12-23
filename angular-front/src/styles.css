@@ -2,7 +2,88 @@
 
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "bootstrap-icons/font/bootstrap-icons.min.css";
-/* You can add global styles to this file, and also import other style files */
+
+:root {
+  color-scheme: light;
+  --bank-ink: #142b45;
+  --bank-muted: #63748a;
+  --bank-primary: #155eef;
+  --bank-surface: #ffffff;
+  --bank-background: #f4f7fb;
+}
+
+body {
+  min-width: 360px;
+  background: var(--bank-background);
+  color: var(--bank-ink);
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.navbar {
+  padding: .8rem max(1rem, calc((100vw - 1200px) / 2));
+  background: var(--bank-surface) !important;
+  border-bottom: 1px solid #e5ebf2;
+}
+
+.navbar-brand { color: var(--bank-primary); font-weight: 750; letter-spacing: -.03em; }
+.nav-link { color: #52657d; font-weight: 550; }
+.nav-link.active, .nav-link:hover { color: var(--bank-primary); }
+.page-shell { max-width: 1200px; min-height: calc(100vh - 76px); }
+.page-heading, .section-title { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem; margin-bottom: 1.5rem; }
+.page-heading h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.25rem); font-weight: 730; letter-spacing: -.035em; }
+.eyebrow { margin-bottom: .4rem; color: var(--bank-primary); font-size: .74rem; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+.content-card, .card { border: 1px solid #e5ebf2; border-radius: 14px; box-shadow: 0 5px 18px #193b5b0b; }
+.content-card { overflow: hidden; background: var(--bank-surface); }
+.card-body { padding: 1.4rem; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.kpi-card { position: relative; display: flex; min-height: 135px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 1.2rem; border: 1px solid #e5ebf2; border-radius: 14px; background: #fff; box-shadow: 0 5px 18px #193b5b0b; }
+.kpi-card span { max-width: 85%; color: var(--bank-muted); font-size: .9rem; }
+.kpi-card strong { font-size: 1.9rem; font-weight: 750; letter-spacing: -.04em; }
+.kpi-card > i { position: absolute; top: 1rem; right: 1.1rem; color: #155eef4d; font-size: 1.35rem; }
+.kpi-success strong, .text-success { color: #14804a !important; }
+.kpi-danger strong, .text-danger { color: #c43242 !important; }
+.period-filter, .statement-filter { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem; }
+.period-filter label, .statement-filter label { display: grid; gap: .35rem; color: var(--bank-muted); font-size: .82rem; font-weight: 650; }
+.statement-filter { align-items: end; }
+.statement-filter label:first-child { min-width: min(100%, 330px); flex: 1; }
+.selected-account { display: grid; min-width: 220px; gap: .35rem; color: var(--bank-muted); font-size: .82rem; }
+.selected-account strong { color: var(--bank-ink); font-size: 1rem; }
+.selected-account small, .account-help { color: var(--bank-muted); }
+.account-help { margin-top: 1rem; font-size: .9rem; }
+.channel-row { display: flex; justify-content: space-between; padding: .85rem 0; border-top: 1px solid #edf1f6; }
+.channel-row strong { font-variant-numeric: tabular-nums; }
+.loading-panel, .empty-panel { padding: 2.5rem; border: 1px dashed #d5dfeb; border-radius: 14px; color: var(--bank-muted); text-align: center; }
+.empty-panel i { display: block; margin-bottom: .75rem; color: #91a2b5; font-size: 2.2rem; }
+.empty-panel h2 { color: var(--bank-ink); font-size: 1.1rem; }
+.section-title { align-items: center; margin: 1.5rem 0 1rem; }
+.section-title h2 { margin: 0; font-size: 1.2rem; }
+.status-badge { display: inline-flex; align-items: center; padding: .32rem .65rem; border-radius: 99px; background: #fff3d6; color: #925f00; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.status-accepted { background: #def5e8; color: #167243; }
+.status-refused { background: #fde3e5; color: #a72736; }
+.table { --bs-table-bg: transparent; }
+.table thead th { padding: .9rem 1rem; border-bottom-color: #e5ebf2; color: #65758b; font-size: .77rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.table tbody td { padding: .9rem 1rem; border-bottom-color: #edf1f6; }
+.page-shell .alert { border: 0; border-radius: 12px; }
+.detail-overlay { position: fixed; z-index: 1050; inset: 0; display: grid; place-items: center; padding: 1rem; background: #12243c80; }
+.detail-panel { width: min(100%, 700px); max-height: 90vh; overflow: auto; border-radius: 16px; background: white; box-shadow: 0 20px 60px #07182e40; }
+.detail-panel header { display: flex; justify-content: space-between; align-items: start; padding: 1.4rem; border-bottom: 1px solid #e5ebf2; }
+.detail-panel .detail-body { padding: 1.4rem; }
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.detail-grid span { display: block; color: var(--bank-muted); font-size: .8rem; }
+.detail-grid strong { display: block; margin-top: .2rem; }
+.timeline { margin: 1.25rem 0 0; padding-left: 1.1rem; }
+.timeline li { padding: .3rem 0 .75rem; }
+.timeline time { display: block; color: var(--bank-muted); font-size: .82rem; }
+
+@media (max-width: 800px) {
+  .page-heading { align-items: start; flex-direction: column; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .period-filter, .period-filter label { width: 100%; }
+  .detail-grid { grid-template-columns: 1fr; }
+}
 
 .bot-response {
   overflow-x: auto;

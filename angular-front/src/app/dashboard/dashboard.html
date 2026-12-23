@@ -1,0 +1,32 @@
+<main class="container py-4 page-shell">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Espace conseiller</p>
+      <h1>Tableau de bord des crédits</h1>
+      <p class="text-secondary mb-0">Vue consolidée des dépôts Angular et Telegram / MCP.</p>
+    </div>
+    <form class="period-filter" (ngSubmit)="load()">
+      <label>Du <input class="form-control" type="date" name="from" [(ngModel)]="from" required></label>
+      <label>Au <input class="form-control" type="date" name="to" [(ngModel)]="to" required></label>
+      <button class="btn btn-primary" type="submit" [disabled]="loading">Filtrer</button>
+    </form>
+  </header>
+
+  @if (error) { <div class="alert alert-danger" role="alert">{{ error }}</div> }
+  @if (loading) { <div class="loading-panel" role="status"><span class="spinner-border spinner-border-sm"></span> Chargement des indicateurs…</div> }
+  @if (stats; as data) {
+    <section class="kpi-grid" aria-label="Indicateurs de demandes">
+      <article class="kpi-card"><span>En attente</span><strong>{{ data.pending }}</strong><i class="bi bi-hourglass-split"></i></article>
+      <article class="kpi-card kpi-success"><span>Acceptées</span><strong>{{ data.accepted }}</strong><i class="bi bi-check-circle"></i></article>
+      <article class="kpi-card kpi-danger"><span>Refusées</span><strong>{{ data.refused }}</strong><i class="bi bi-x-circle"></i></article>
+      <article class="kpi-card"><span>Délai moyen dépôt → décision</span><strong>{{ data.averageDecisionHours | number:'1.1-1' }} h</strong><i class="bi bi-clock-history"></i></article>
+    </section>
+    <section class="card content-card mt-4">
+      <div class="card-body">
+        <h2 class="h5">Canaux de dépôt — période sélectionnée</h2>
+        <div class="channel-row"><span><i class="bi bi-window"></i> Angular</span><strong>{{ data.angularApplications }}</strong></div>
+        <div class="channel-row"><span><i class="bi bi-telegram"></i> Telegram / MCP</span><strong>{{ data.telegramMcpApplications }}</strong></div>
+      </div>
+    </section>
+  }
+</main>

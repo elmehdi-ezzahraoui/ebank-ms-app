@@ -1,0 +1,78 @@
+<main class="container py-4 page-shell">
+  <header class="page-heading"><div><p class="eyebrow">Documents de compte</p><h1>Relevés mensuels</h1></div></header>
+  @if (error) { <div class="alert alert-danger" role="alert">{{ error }}</div> }
+  @if (noOperations) {
+    <div class="alert alert-info" role="status">
+      Aucun débit ni crédit n’a été enregistré pour ce compte en {{ period }}. Le solde initial n’est pas une opération.
+      Choisissez un autre mois ou demandez à votre conseiller d’effectuer une opération.
+    </div>
+  }
+  <section class="card content-card mb-4">
+    <div class="card-body">
+      <form class="statement-filter" (ngSubmit)="load()">
+        @if (auth.role() === 'ADVISOR' || accounts.length > 1) {
+          <label>Compte
+            <select class="form-select" name="account" [(ngModel)]="accountId" required [disabled]="loadingAccounts">
+              @for (account of accounts; track account.id) {
+                <option [value]="account.id">
+                  {{ accountLabel(account) }} — {{ account.balance | currency:account.currency:'code':'1.2-2':'fr-FR' }}
+                </option>
+              }
+            </select>
+          </label>
+        } @else if (accounts.length === 1) {
+          <div class="selected-account">
+            <span>Votre compte</span>
+            <strong>{{ accountLabel(accounts[0]) }}</strong>
+            <small>Solde : {{ accounts[0].balance | currency:accounts[0].currency:'code':'1.2-2':'fr-FR' }}</small>
+          </div>
+        }
+        <label>Mois demandé <input class="form-control" type="month" name="period" [(ngModel)]="period" required></label>
+        <button class="btn btn-primary" type="submit" [disabled]="loading || !accountId">
+          @if (loading) { <span class="spinner-border spinner-border-sm me-2"></span> }
+          {{ loading ? 'Génération…' : 'Consulter le relevé' }}
+        </button>
+      </form>
+      @if (auth.role() === 'CLIENT' && accounts.length > 1) {
+        <p class="account-help mb-0">
+          {{ accounts.length }} comptes sont associés à votre profil. Choisissez celui pour lequel vous souhaitez le relevé ; les autres comptes de la banque ne sont pas affichés.
+        </p>
+      }
+      @if (loadingAccounts) { <p class="text-secondary mt-3 mb-0"><span class="spinner-border spinner-border-sm me-2"></span>Chargement des comptes…</p> }
+      @if (!loadingAccounts && !accountsLoadFailed && accounts.length === 0) {
+        <p class="text-secondary mt-3 mb-0">
+          @if (auth.role() === 'CLIENT') {
+            Aucun compte n’est associé à votre profil. Vérifiez que le claim customerId de Keycloak correspond à votre identifiant client bancaire.
+          } @else {
+            Aucun compte accessible pour ce profil.
+          }
+        </p>
+      }
+    </div>
+  </section>
+  @if (loading) { <div class="loading-panel" role="status"><span class="spinner-border spinner-border-sm"></span> Génération idempotente du relevé…</div> }
+  @if (statement; as report) {
+    <section class="kpi-grid statement-kpis">
+      <article class="kpi-card"><span>Solde d’ouverture</span><strong>{{ report.openingBalance | currency:'EUR' }}</strong></article>
+      <article class="kpi-card kpi-danger"><span>Total débits</span><strong>{{ report.totalDebits | currency:'EUR' }}</strong></article>
+      <article class="kpi-card kpi-success"><span>Total crédits</span><strong>{{ report.totalCredits | currency:'EUR' }}</strong></article>
+      <article class="kpi-card"><span>Solde de clôture</span><strong>{{ report.closingBalance | currency:'EUR' }}</strong></article>
+    </section>
+    <div class="section-title"><h2>Opérations de {{ report.period }}</h2>
+      <button class="btn btn-outline-primary" type="button" (click)="download()" [disabled]="downloading">
+        <i class="bi bi-download me-1"></i>{{ downloading ? 'Préparation…' : 'Télécharger CSV' }}
+      </button>
+    </div>
+    @if (report.operations.length === 0) { <div class="empty-panel">Aucune opération dans ce relevé.</div> } @else {
+      <div class="table-responsive content-card">
+        <table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Solde après opération</th></tr></thead>
+          <tbody>@for (operation of report.operations; track operation.id) {
+            <tr><td>{{ operation.occurredAt | date:'medium' }}</td>
+              <td><span class="status-badge" [class.status-refused]="operation.type === 'DEBIT'" [class.status-accepted]="operation.type === 'CREDIT'">{{ operation.type === 'DEBIT' ? 'Débit' : 'Crédit' }}</span></td>
+              <td>{{ operation.amount | currency:'EUR' }}</td><td class="fw-semibold">{{ operation.balanceAfter | currency:'EUR' }}</td></tr>
+          }</tbody>
+        </table>
+      </div>
+    }
+  }
+</main>

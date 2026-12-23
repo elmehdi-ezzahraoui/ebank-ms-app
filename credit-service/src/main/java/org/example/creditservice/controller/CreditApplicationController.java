@@ -1,10 +1,13 @@
 package org.example.creditservice.controller;
 
 import java.util.List;
+import java.time.Instant;
 
 import org.example.creditservice.dto.CreditApplicationRequest;
 import org.example.creditservice.dto.CreditApplicationResponse;
 import org.example.creditservice.dto.CreditDecisionRequest;
+import org.example.creditservice.dto.CreditDashboardStats;
+import org.example.creditservice.dto.CreditNotificationResponse;
 import org.example.creditservice.service.CreditApplicationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -19,6 +22,21 @@ public class CreditApplicationController {
 
     public CreditApplicationController(CreditApplicationService service) {
         this.service = service;
+    }
+
+    @GetMapping("/dashboard")
+    public CreditDashboardStats dashboard(
+            JwtAuthenticationToken authentication,
+            @RequestParam Instant from,
+            @RequestParam Instant to) {
+        requireAdvisor(authentication);
+        return service.dashboard(from, to);
+    }
+
+    @GetMapping("/notifications")
+    public List<CreditNotificationResponse> notifications(JwtAuthenticationToken authentication) {
+        requireClient(authentication);
+        return service.notificationsForCustomer(customerId(authentication));
     }
 
     @PostMapping
@@ -54,7 +72,7 @@ public class CreditApplicationController {
             @PathVariable String reference,
             @Valid @RequestBody CreditDecisionRequest request) {
         requireAdvisor(authentication);
-        return service.decide(reference, request);
+            return service.decide(reference, request, "Bearer " + authentication.getToken().getTokenValue());
     }
 
     private void requireAdvisor(JwtAuthenticationToken authentication) {
