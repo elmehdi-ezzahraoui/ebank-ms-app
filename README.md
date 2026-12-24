@@ -264,4 +264,12 @@ Refonte de l'écran d'authentification avec une interface épurée et moderne : 
 
 ![Nouvelle page de connexion E-Bank dans Angular](captures/77.png)
 
+
+#### 🔹 20.2. Analytics des Opérations en Temps Réel (`localhost:4200/analytics`)
+Tableau de bord alimenté par **Kafka Streams** (*flux temps réel · actualisation toutes les 10 s*) avec filtre par période (**décembre 2026**) présentant, pour chaque compte, le nombre total d'opérations, les débits et les crédits cumulés[cite: 9] :
+* `3287d20d-48ac-42cf-ac36-175089907501` : `1` opération, `0` débit (`€0.00`), `1` crédit (`€200.00`)
+* `467e249e-08bd-4aba-b2bb-40192ca33e28` : `1` opération, `0` débit (`€0.00`), `1` crédit (`€1,200.00`)[cite: 9]
+
+![Analytics des opérations en temps réel dans Angular](captures/78.png)
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi
