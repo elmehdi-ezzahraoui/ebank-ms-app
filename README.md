@@ -255,4 +255,13 @@ Vue consolidée des demandes issues d'**Angular** et de **Telegram / MCP** sur l
 
 ![Tableau de bord conseiller des crédits dans Angular](captures/76.png)
 
+---
+
+### 20. Amélioration de l'Interface Utilisateur (Angular)
+
+#### 🔹 20.1. Nouvelle Page de Connexion (`localhost:4200/login`)
+Refonte de l'écran d'authentification avec une interface épurée et moderne : carte centrée **E-BANK**, message d'accueil (*« Bienvenue — Connectez-vous à votre espace bancaire sécurisé. »*), bouton d'action principal **Se connecter** et mention de la sécurité **Connexion sécurisée par Keycloak**[cite: 8].
+
+![Nouvelle page de connexion E-Bank dans Angular](captures/77.png)
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi
