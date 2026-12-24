@@ -1,34 +1,36 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-  <div class="container-fluid">
-    <a class="navbar-brand" routerLink="/credits">E-Bank</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        @if (auth.role() === 'ADVISOR') {
+@if (!router.url.startsWith('/login')) {
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <div class="container-fluid">
+      <a class="navbar-brand" routerLink="/credits">E-Bank</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          @if (auth.role() === 'ADVISOR') {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/accounts">Comptes</a>
+            </li>
+            <li class="nav-item"><a class="nav-link" routerLink="/dashboard">Tableau de bord</a></li>
+          }
           <li class="nav-item">
-            <a class="nav-link" routerLink="/accounts">Comptes</a>
+            <a class="nav-link" routerLink="/credits">Crédits</a>
           </li>
-          <li class="nav-item"><a class="nav-link" routerLink="/dashboard">Tableau de bord</a></li>
+          @if (auth.role() === 'ADVISOR') { <li class="nav-item"><a class="nav-link" routerLink="/analytics">Analytics</a></li> }
+          <li class="nav-item"><a class="nav-link" routerLink="/statements">Relevés</a></li>
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/bot">Assistant IA</a>
+          </li>
+        </ul>
+        @if (auth.isAuthenticated()) {
+          <button class="btn btn-outline-secondary" type="button" (click)="auth.logout()">Déconnexion</button>
+        } @else {
+          <a class="btn btn-outline-primary" routerLink="/login">Connexion</a>
         }
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/credits">Crédits</a>
-        </li>
-        @if (auth.role() === 'ADVISOR') { <li class="nav-item"><a class="nav-link" routerLink="/analytics">Analytics</a></li> }
-        <li class="nav-item"><a class="nav-link" routerLink="/statements">Relevés</a></li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/bot">Assistant IA</a>
-        </li>
-      </ul>
-      @if (auth.isAuthenticated()) {
-        <button class="btn btn-outline-secondary" type="button" (click)="auth.logout()">Déconnexion</button>
-      } @else {
-        <a class="btn btn-outline-primary" routerLink="/login">Connexion</a>
-      }
+      </div>
     </div>
-  </div>
-</nav>
+  </nav>
+}
 <router-outlet>
 
 </router-outlet>

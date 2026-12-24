@@ -1,6 +1,7 @@
 <main class="container py-4 page-shell">
   <header class="page-heading"><div><p class="eyebrow">Documents de compte</p><h1>Relevés mensuels</h1></div></header>
   @if (error) { <div class="alert alert-danger" role="alert">{{ error }}</div> }
+  @if (debitFeedback) { <div class="alert alert-success" role="status">{{ debitFeedback }}</div> }
   @if (noOperations) {
     <div class="alert alert-info" role="status">
       Aucun débit ni crédit n’a été enregistré pour ce compte en {{ period }}. Le solde initial n’est pas une opération.
@@ -48,8 +49,58 @@
           }
         </p>
       }
+      @if (auth.role() === 'CLIENT' && accountId) {
+        <div class="client-debit-action">
+          <div>
+            <strong>Besoin d’effectuer une opération ?</strong>
+            <span>Débitez votre compte en toute sécurité.</span>
+          </div>
+          <button class="btn btn-outline-danger" type="button" (click)="openDebitDialog()"
+            [disabled]="debitSubmitting || !selectedAccount() || (selectedAccount()?.balance ?? 0) <= 0">
+            <i class="bi bi-arrow-down-circle me-2" aria-hidden="true"></i>Effectuer un débit
+          </button>
+        </div>
+      }
     </div>
   </section>
+  @if (debitDialogOpen) {
+    <div class="detail-overlay" (click)="closeDebitDialog()">
+      <section class="detail-panel debit-panel" role="dialog" aria-modal="true" aria-labelledby="client-debit-title" (click)="$event.stopPropagation()">
+        <header>
+          <div>
+            <p class="eyebrow">Opération sur votre compte</p>
+            <h2 id="client-debit-title">Effectuer un débit</h2>
+          </div>
+          <button class="btn-close" type="button" aria-label="Fermer" (click)="closeDebitDialog()" [disabled]="debitSubmitting"></button>
+        </header>
+        <form (ngSubmit)="submitDebit()">
+          <div class="detail-body">
+            @if (selectedAccount(); as selectedAccount) {
+              <p class="debit-account"><span>Compte</span><strong>{{ accountLabel(selectedAccount) }}</strong></p>
+              <p class="debit-available"><span>Solde disponible</span><strong>{{ selectedAccount.balance | currency:selectedAccount.currency:'code':'1.2-2':'fr-FR' }}</strong></p>
+              <label class="debit-amount-label" for="client-debit-amount">Montant à débiter</label>
+              <div class="input-group">
+                <input id="client-debit-amount" class="form-control" type="number" name="clientDebitAmount"
+                  [(ngModel)]="debitAmount" min="0.01" [max]="selectedAccount.balance" step="0.01" required autofocus>
+                <span class="input-group-text">{{ selectedAccount.currency }}</span>
+              </div>
+            }
+            @if (debitError) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ debitError }}</div> }
+          </div>
+          <footer class="debit-actions">
+            <button class="btn btn-outline-secondary" type="button" (click)="closeDebitDialog()" [disabled]="debitSubmitting">Annuler</button>
+            <button class="btn btn-danger" type="submit" [disabled]="debitSubmitting || !debitAmount || debitAmount <= 0">
+              @if (debitSubmitting) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Traitement...
+              } @else {
+                Confirmer le débit
+              }
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
   @if (loading) { <div class="loading-panel" role="status"><span class="spinner-border spinner-border-sm"></span> Génération idempotente du relevé…</div> }
   @if (statement; as report) {
     <section class="kpi-grid statement-kpis">

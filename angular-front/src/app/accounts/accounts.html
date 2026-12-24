@@ -1,40 +1,111 @@
-<div>
-  <h2>Accounts</h2>
-  @if(loadservice.isLoading()) {
-    <div class="spinner-border" role="status">
-      <span class="visually-hidden">Loading...</span>
+<main class="container py-4 page-shell accounts-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Gestion bancaire</p>
+      <h1>Comptes</h1>
+      <p class="accounts-description">Consultez les comptes et leurs soldes.</p>
     </div>
-  } @else {
-    <button (click)="loadAccounts()">Charger les comptes</button>
+    <button class="btn btn-primary refresh-button" type="button" (click)="loadAccounts()" [disabled]="loadservice.isLoading()">
+      @if (loadservice.isLoading()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Chargement...
+      } @else {
+        <i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>Actualiser
+      }
+    </button>
+  </header>
+
+  @if (feedback) {
+    <div class="alert alert-success accounts-feedback" role="status">{{ feedback }}</div>
   }
+
   @if (accounts$ | async; as state) {
     @if (state.status === 'LOADING') {
-      <p role="status">Chargement des comptes...</p>
+      <div class="loading-panel" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Chargement des comptes...
+      </div>
     } @else if (state.status === 'ERROR') {
-      <p role="alert">{{ state.errorMessage }}</p>
+      <div class="alert alert-danger accounts-error" role="alert">{{ state.errorMessage }}</div>
+    } @else if (!state.accounts?.length) {
+      <div class="empty-panel">
+        <i class="bi bi-wallet2" aria-hidden="true"></i>
+        <h2>Aucun compte disponible</h2>
+        <p>Les comptes apparaîtront ici lorsqu’ils seront créés.</p>
+      </div>
     } @else {
-      <table class="table table-bordered">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Date de creation</th>
-            <th>Type</th>
-            <th>Balance</th>
-            <th>Customer ID</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (account of state.accounts ?? []; track account.id) {
-            <tr>
-              <td>{{ account.id }}</td>
-              <td>{{ account.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ account.type }}</td>
-              <td>{{ account.balance }}</td>
-              <td>{{ account.customerId }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <section class="content-card accounts-card" aria-label="Liste des comptes">
+        <div class="accounts-summary">
+          <span><i class="bi bi-wallet2 me-2" aria-hidden="true"></i>{{ (state.accounts ?? []).length }} compte(s)</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Compte</th>
+                <th scope="col">Date de création</th>
+                <th scope="col">Type</th>
+                <th scope="col">Solde</th>
+                <th scope="col">Client</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (account of state.accounts; track account.id) {
+                <tr>
+                  <td class="account-id">{{ account.id ?? '—' }}</td>
+                  <td>{{ account.createdAt ? (account.createdAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                  <td><span class="account-type">{{ account.type ?? '—' }}</span></td>
+                  <td class="account-balance">{{ (account.balance ?? 0) | currency:(account.currency ?? 'EUR') }}</td>
+                  <td>{{ account.customerId ?? '—' }}</td>
+                  <td class="account-actions">
+                    <button class="btn btn-sm btn-outline-danger" type="button" (click)="openDebit(account)" [disabled]="!account.id || (account.balance ?? 0) <= 0">
+                      <i class="bi bi-arrow-down-circle me-1" aria-hidden="true"></i>Débiter
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     }
   }
-</div>
+
+  @if (selectedAccount; as account) {
+    <div class="detail-overlay" (click)="closeDebit()">
+      <section class="detail-panel debit-panel" role="dialog" aria-modal="true" aria-labelledby="debit-title" (click)="$event.stopPropagation()">
+        <header>
+          <div>
+            <p class="eyebrow">Opération sur le compte</p>
+            <h2 id="debit-title">Débiter le compte</h2>
+          </div>
+          <button class="btn-close" type="button" aria-label="Fermer" (click)="closeDebit()" [disabled]="debitSubmitting"></button>
+        </header>
+        <form (ngSubmit)="submitDebit()">
+          <div class="detail-body">
+            <p class="debit-account">Compte <strong>{{ account.id }}</strong></p>
+            <p class="debit-available">Solde disponible <strong>{{ (account.balance ?? 0) | currency:(account.currency ?? 'EUR') }}</strong></p>
+            <label class="debit-amount-label" for="debit-amount">Montant à débiter</label>
+            <div class="input-group">
+              <input id="debit-amount" class="form-control" type="number" name="debitAmount" [(ngModel)]="debitAmount"
+                min="0.01" [max]="account.balance ?? 0" step="0.01" required autofocus>
+              <span class="input-group-text">{{ account.currency ?? 'EUR' }}</span>
+            </div>
+            @if (debitError) {
+              <div class="alert alert-danger mt-3 mb-0" role="alert">{{ debitError }}</div>
+            }
+          </div>
+          <footer class="debit-actions">
+            <button class="btn btn-outline-secondary" type="button" (click)="closeDebit()" [disabled]="debitSubmitting">Annuler</button>
+            <button class="btn btn-danger" type="submit" [disabled]="debitSubmitting || !debitAmount || debitAmount > (account.balance ?? 0)">
+              @if (debitSubmitting) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Traitement...
+              } @else {
+                Confirmer le débit
+              }
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
+</main>

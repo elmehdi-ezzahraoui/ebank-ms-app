@@ -85,9 +85,10 @@ public class AnalyticsStreamsConfiguration {
         return transactions;
     }
 
-    private static <T> Serde<T> jsonSerde(Class<T> type) {
+    static <T> Serde<T> jsonSerde(Class<T> type) {
         Serializer<T> serializer = new org.springframework.kafka.support.serializer.JacksonJsonSerializer<>();
-        Deserializer<T> deserializer = new org.springframework.kafka.support.serializer.JacksonJsonDeserializer<>(type);
+        var deserializer = new org.springframework.kafka.support.serializer.JacksonJsonDeserializer<>(type);
+        deserializer.setUseTypeHeaders(false);
         return Serdes.serdeFrom(serializer, deserializer);
     }
 }

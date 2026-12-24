@@ -272,4 +272,9 @@ Tableau de bord alimenté par **Kafka Streams** (*flux temps réel · actualisat
 
 ![Analytics des opérations en temps réel dans Angular](captures/78.png)
 
+#### 🔹 20.3. Modale d'Opération de Débit sur Relevés (`localhost:4200/statements`)
+Ajout d'une action **Effectuer un débit** directement accessible depuis l'écran des relevés mensuels, ouvrant une fenêtre de confirmation dédiée au compte sélectionné (**Compte courant `•••• B78D`**) avec rappel du solde disponible, saisie du **Montant à débiter** et validation explicite (**Confirmer le débit** / **Annuler**)[cite: 10].
+
+![Modale de confirmation de débit dans Angular](captures/79.png)
+
 #### Réalisée par : EZ-ZAHRAOUI El-Mehdi

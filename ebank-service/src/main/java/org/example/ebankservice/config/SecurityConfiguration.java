@@ -24,6 +24,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/mcp/**", "/actuator/health").permitAll()
+                        .requestMatchers("/api/accounts/*/transactions").hasAnyRole("ADVISOR", "CLIENT")
                         .requestMatchers("/api/accounts/**").hasRole("ADVISOR")
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(resource -> resource.jwt(

@@ -2,6 +2,7 @@ export interface Account {
   id?: string;
   createdAt?: string | Date;
   balance?: number;
+  currency?: string;
   type?: string;
   customerId?: string;
 }

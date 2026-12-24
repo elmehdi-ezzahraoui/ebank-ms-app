@@ -1,0 +1,26 @@
+.accounts-page { padding-top: 2rem !important; }
+.accounts-description { margin: .55rem 0 0; color: var(--bank-muted); }
+.refresh-button { min-width: 145px; }
+.accounts-card { background: var(--bank-surface); }
+.accounts-summary { display: flex; align-items: center; padding: .9rem 1rem; border-bottom: 1px solid #e5ebf2; color: var(--bank-muted); font-size: .88rem; font-weight: 650; }
+.accounts-summary i { color: var(--bank-primary); }
+.accounts-card .table { min-width: 820px; }
+.accounts-card .table thead th:first-child,
+.accounts-card .table tbody td:first-child { padding-left: 1.25rem; }
+.account-id { color: var(--bank-primary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 650; }
+.account-type { display: inline-flex; padding: .3rem .65rem; border-radius: 99px; background: #155eef12; color: var(--bank-primary); font-size: .78rem; font-weight: 700; }
+.account-balance { color: var(--bank-ink); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.accounts-error { border-radius: 12px; }
+.account-actions { text-align: right; white-space: nowrap; }
+.accounts-feedback { border-radius: 12px; }
+.debit-panel { width: min(100%, 480px); }
+.debit-panel header h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.debit-account, .debit-available { display: flex; justify-content: space-between; gap: 1rem; color: var(--bank-muted); }
+.debit-account strong, .debit-available strong { color: var(--bank-ink); text-align: right; }
+.debit-amount-label { display: block; margin: 1.25rem 0 .4rem; color: var(--bank-ink); font-size: .9rem; font-weight: 650; }
+.debit-actions { display: flex; justify-content: flex-end; gap: .75rem; padding: 1rem 1.4rem; border-top: 1px solid #e5ebf2; }
+
+@media (max-width: 520px) {
+  .accounts-page { padding-top: 1.25rem !important; }
+  .refresh-button { width: 100%; }
+}

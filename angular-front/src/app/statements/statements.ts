@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../services/auth';
@@ -13,6 +13,7 @@ interface AccountOption {
   type: 'CURRENT_ACCOUNT' | 'SAVINGS_ACCOUNT';
 }
 interface StatementOperation { id: string; type: string; amount: number; balanceAfter: number; occurredAt: string; }
+interface AccountTransactionResult { balanceAfter: number; }
 interface MonthlyStatement {
   accountId: string;
   period: string;
@@ -27,6 +28,7 @@ interface MonthlyStatement {
   selector: 'app-statements',
   imports: [FormsModule, CurrencyPipe, DatePipe],
   templateUrl: './statements.html',
+  styleUrl: './statements.css',
 })
 export class Statements implements OnInit {
   private readonly http = inject(HttpClient);
@@ -44,6 +46,11 @@ export class Statements implements OnInit {
   downloading = false;
   error: string | null = null;
   noOperations = false;
+  debitAmount: number | null = null;
+  debitDialogOpen = false;
+  debitSubmitting = false;
+  debitError: string | null = null;
+  debitFeedback: string | null = null;
 
   ngOnInit(): void {
     const url = this.accountsEndpoint;
@@ -106,6 +113,74 @@ export class Statements implements OnInit {
   accountLabel(account: AccountOption): string {
     const suffix = account.id.slice(-4).toUpperCase();
     return `${this.accountTypeLabel(account)} •••• ${suffix}`;
+  }
+
+  selectedAccount(): AccountOption | undefined {
+    return this.accounts.find((account) => account.id === this.accountId);
+  }
+
+  openDebitDialog(): void {
+    this.debitAmount = null;
+    this.debitError = null;
+    this.debitDialogOpen = true;
+  }
+
+  closeDebitDialog(): void {
+    if (this.debitSubmitting) return;
+    this.debitDialogOpen = false;
+    this.debitError = null;
+  }
+
+  submitDebit(): void {
+    const account = this.accounts.find((item) => item.id === this.accountId);
+    const amount = this.debitAmount;
+    if (!account || amount === null || !Number.isFinite(amount) || amount <= 0) {
+      this.debitError = 'Saisissez un montant supérieur à zéro.';
+      return;
+    }
+    if (amount > account.balance) {
+      this.debitError = 'Le montant dépasse le solde disponible.';
+      return;
+    }
+
+    this.debitSubmitting = true;
+    this.debitError = null;
+    this.http.post<AccountTransactionResult>(
+      `http://localhost:9999/ebank-service/api/accounts/${encodeURIComponent(account.id)}/transactions`,
+      { type: 'DEBIT', amount },
+    ).subscribe({
+      next: (transaction) => {
+        this.accounts = this.accounts.map((item) => item.id === account.id
+          ? { ...item, balance: transaction.balanceAfter }
+          : item);
+        this.debitFeedback = 'Le débit a été effectué.';
+        this.debitDialogOpen = false;
+        this.debitSubmitting = false;
+        this.load();
+        this.changeDetector.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.debitError = error.status === 409
+          ? 'Solde insuffisant pour effectuer ce débit.'
+          : this.errorMessage(error);
+        this.debitSubmitting = false;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  private errorMessage(error: HttpErrorResponse): string {
+    if (error.error && typeof error.error === 'object') {
+      const response = error.error as Record<string, unknown>;
+      const message = response['detail'] ?? response['message'] ?? response['title'];
+      if (typeof message === 'string') return message;
+    }
+    if (error.status === 400) return 'Le montant du débit est invalide.';
+    if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous et réessayez.';
+    if (error.status === 403) return 'Accès refusé : vérifiez que ebank-service a été redémarré avec la dernière version.';
+    if (error.status === 404) return 'Le compte sélectionné est introuvable.';
+    if (error.status === 0) return 'Le service bancaire ne répond pas. Réessayez plus tard.';
+    return `Le débit a échoué (HTTP ${error.status}). Réessayez.`;
   }
 
   download(): void {
